@@ -1,0 +1,201 @@
+{
+  "realm": "nellits",
+  "displayName": "Nellits Accounts",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "groups": [
+    {
+      "name": "blueprint"
+    },
+    {
+      "name": "packages"
+    },
+    {
+      "name": "todos"
+    },
+    {
+      "name": "inventory"
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "blueprint",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${BLUEPRINT_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${BLUEPRINT_ORIGIN}/api/session/callback"
+      ],
+      "webOrigins": [
+        "${BLUEPRINT_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${BLUEPRINT_ORIGIN}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "nellits_user_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "claim.name": "nellits_user_id",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "user.attribute": "nellits_user_id",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "nellits_apps",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "nellits_apps",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "full.path": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "packages",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${PACKAGES_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${PACKAGES_ORIGIN}/api/session/callback"
+      ],
+      "webOrigins": [
+        "${PACKAGES_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${PACKAGES_ORIGIN}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "nellits_user_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "claim.name": "nellits_user_id",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "user.attribute": "nellits_user_id",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "nellits_apps",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "nellits_apps",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "full.path": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "todos",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${TODOS_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${TODOS_ORIGIN}/api/session/callback"
+      ],
+      "webOrigins": [
+        "${TODOS_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${TODOS_ORIGIN}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "nellits_user_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "claim.name": "nellits_user_id",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "user.attribute": "nellits_user_id",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "nellits_apps",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "nellits_apps",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "full.path": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "inventory",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${INVENTORY_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${INVENTORY_ORIGIN}/api/session/callback"
+      ],
+      "webOrigins": [
+        "${INVENTORY_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${INVENTORY_ORIGIN}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "nellits_user_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "claim.name": "nellits_user_id",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "user.attribute": "nellits_user_id",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "nellits_apps",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "nellits_apps",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "full.path": "false"
+          }
+        }
+      ]
+    }
+  ]
+}
