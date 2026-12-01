@@ -1,5 +1,5 @@
 FROM quay.io/keycloak/keycloak:26.8.2 AS builder
-ENV KC_DB=postgres KC_HEALTH_ENABLED=true
+ENV KC_DB=postgres KC_HEALTH_ENABLED=true KC_HTTP_MANAGEMENT_HEALTH_ENABLED=false
 RUN /opt/keycloak/bin/kc.sh build
 
 FROM quay.io/keycloak/keycloak:26.8.2
