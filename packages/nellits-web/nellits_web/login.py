@@ -5,7 +5,8 @@ import os
 import time
 from typing import Annotated
 from urllib.parse import urlencode, urlsplit
-from uuid import UUID
+from sqlalchemy import create_engine, text
+from starlette.concurrency import run_in_threadpool
 
 from authlib.integrations.base_client.errors import OAuthError
 from authlib.integrations.starlette_client import OAuth
@@ -41,6 +42,14 @@ def install_login(app: FastAPI, app_id: str) -> None:
     secret = os.environ["APP_SESSION_SECRET"]
     if not origin.startswith("https://") or not issuer.startswith("https://") or len(secret) < 32:
         raise RuntimeError("Configure HTTPS and a strong app session secret")
+    directory = create_engine(os.environ["IDENTITY_DATABASE_URL"], pool_pre_ping=True, pool_size=1, max_overflow=2)
+
+    def resolve_identity(issuer: str, subject: str) -> str:
+        with directory.begin() as connection:
+            identifier = connection.scalar(text("SELECT nellits.resolve_identity(:issuer, :subject)"),
+                                           {"issuer": issuer, "subject": subject})
+        return str(identifier)
+
     client = OAuth().register(
         name=app_id,
         client_id=app_id,
@@ -66,7 +75,7 @@ def install_login(app: FastAPI, app_id: str) -> None:
         if target.scheme or target.netloc or not next.startswith("/") or next.startswith("//") or "\\" in next:
             next = "/"
         request.session["return_to"] = next
-        return await client.authorize_redirect(request, f"{origin}/api/session/callback", prompt=None)
+        return await client.authorize_redirect(request, f"{origin}/api/session/callback")
 
     @app.get("/api/session/callback")
     async def callback(request: Request):
@@ -77,10 +86,10 @@ def install_login(app: FastAPI, app_id: str) -> None:
         claims = token.get("userinfo", {})
         if claims.get("iss") != issuer or app_id not in claims.get("nellits_apps", []):
             raise HTTPException(403, "This account has not been granted access to this app")
-        try:
-            owner = str(UUID(claims["nellits_user_id"]))
-        except (KeyError, TypeError, ValueError) as exc:
-            raise HTTPException(403, "This account needs a Nellits user ID") from exc
+        subject = claims.get("sub")
+        if not isinstance(subject, str) or not subject:
+            raise HTTPException(403, "Accounts did not return a valid identity")
+        owner = await run_in_threadpool(resolve_identity, issuer, subject)
         destination = request.session.get("return_to", "/")
         request.session.clear()
         request.session["user"] = {"id": owner, "email": claims.get("email"), "name": claims.get("name")}

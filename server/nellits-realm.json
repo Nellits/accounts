@@ -3,7 +3,7 @@
   "displayName": "Nellits Accounts",
   "enabled": true,
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
   "loginWithEmailAllowed": true,
   "bruteForceProtected": true,
   "groups": [
@@ -41,18 +41,6 @@
       },
       "protocolMappers": [
         {
-          "name": "nellits_user_id",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "config": {
-            "claim.name": "nellits_user_id",
-            "id.token.claim": "true",
-            "access.token.claim": "false",
-            "user.attribute": "nellits_user_id",
-            "jsonType.label": "String"
-          }
-        },
-        {
           "name": "nellits_apps",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-group-membership-mapper",
@@ -84,18 +72,6 @@
         "post.logout.redirect.uris": "${PACKAGES_ORIGIN}/"
       },
       "protocolMappers": [
-        {
-          "name": "nellits_user_id",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "config": {
-            "claim.name": "nellits_user_id",
-            "id.token.claim": "true",
-            "access.token.claim": "false",
-            "user.attribute": "nellits_user_id",
-            "jsonType.label": "String"
-          }
-        },
         {
           "name": "nellits_apps",
           "protocol": "openid-connect",
@@ -129,18 +105,6 @@
       },
       "protocolMappers": [
         {
-          "name": "nellits_user_id",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "config": {
-            "claim.name": "nellits_user_id",
-            "id.token.claim": "true",
-            "access.token.claim": "false",
-            "user.attribute": "nellits_user_id",
-            "jsonType.label": "String"
-          }
-        },
-        {
           "name": "nellits_apps",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-group-membership-mapper",
@@ -173,18 +137,6 @@
       },
       "protocolMappers": [
         {
-          "name": "nellits_user_id",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "config": {
-            "claim.name": "nellits_user_id",
-            "id.token.claim": "true",
-            "access.token.claim": "false",
-            "user.attribute": "nellits_user_id",
-            "jsonType.label": "String"
-          }
-        },
-        {
           "name": "nellits_apps",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-group-membership-mapper",
@@ -197,5 +149,11 @@
         }
       ]
     }
+  ],
+  "defaultGroups": [
+    "/blueprint",
+    "/packages",
+    "/todos",
+    "/inventory"
   ]
 }
