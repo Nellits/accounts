@@ -1,7 +1,11 @@
 # Nellits Accounts
 
-The Accounts service runs the pinned Keycloak distribution, with a private Nellits realm and a separate OIDC client for each web app. Users register at the shared hosted login page and receive access to the four apps by default. An administrator can adjust group memberships per user. On first sign-in, the shared directory in Postgres assigns a permanent UUID to the verified issuer and subject. The identity bindings are independent of Keycloak and can be linked to a replacement provider. Each app keeps its own host-only signed session.
+Django and Django OAuth Toolkit serve the four first-party apps on Railway. Each app uses a separate confidential OIDC client with the authorization code flow and S256 PKCE. The issuer stays at `<ACCOUNTS_ORIGIN>/realms/nellits`. Each account has a UUID subject. The existing shared directory maps an issuer and subject to the permanent user ID used by the app databases. Preserve those bindings if the issuer changes.
 
-Railway supplies the PostgreSQL connection, bootstrap credentials, application origins and client secrets. A fresh realm is imported only when absent. Apply changes to an existing realm through the admin API. Never commit an export containing users or secrets.
+## Deployment
 
-The shared FastAPI integration lives in `packages/nellits-web`.
+The Docker image runs `server/start.sh`. The PostgreSQL connection in `DATABASE_URL` must allow creating and using the `nellits_accounts` schema. The startup command migrates that schema, syncs one access group and client per app and removes expired sessions and tokens. Signup grants membership in all four groups. Staff can change membership in Django admin. Each app checks its own membership and uses a host-only signed session for up to an hour.
+
+Configure `ACCOUNTS_ORIGIN` as the canonical HTTPS origin, `DJANGO_SECRET_KEY` as a persistent random secret, and `OIDC_SIGNING_KEY` as a private RSA key in PEM format. For each of BLUEPRINT, INVENTORY, PACKAGES and TODOS, configure its `_ORIGIN` and `_CLIENT_SECRET`. Use the application's exact HTTPS origin. Keep these secrets in Railway. To enable email recovery, supply `EMAIL_HOST`, `EMAIL_PORT` (STARTTLS, default 587), `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` and `EMAIL_FROM`.
+
+The shared FastAPI client lives in `packages/nellits-web`. The form styles use the shared UI tokens from `Nellits/shared-components` v0.1.0.

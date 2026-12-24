@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ heading }}</h1>
+{% if app_name %}<p class="context">Continue to {{ app_name }}</p>{% endif %}
+{% if form %}
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}
+    <div class="field">
+      {{ field.label_tag }}
+      {{ field }}
+      {% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}
+      {% if field.name == "password1" or field.name == "new_password1" %}
+        <small id="{{ field.auto_id }}_helptext">Use at least 12 characters, including a letter.</small>
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% if signin and reset_available %}<a class="forgot" href="{% url 'password_reset' %}">Forgot password?</a>{% endif %}
+  <button type="submit">{{ action }}</button>
+</form>
+{% else %}
+<p>This password reset link has expired or has already been used.</p>
+<a href="{% url 'password_reset' %}">Request a new link</a>
+{% endif %}
+{% if signin %}
+  <p class="switch">New to Nellits? <a href="{% url 'register' %}?next={{ next|urlencode }}">Create an account</a></p>
+{% elif register %}
+  <p class="switch">Already have an account? <a href="{% url 'login' %}?next={{ next|urlencode }}">Sign in</a></p>
+{% else %}
+  <p class="switch"><a href="/">Back to Nellits</a></p>
+{% endif %}
+{% endblock %}

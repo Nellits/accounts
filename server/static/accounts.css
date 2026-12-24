@@ -1,0 +1,86 @@
+/* tokens.css comes from Nellits/shared-components v0.1.0. */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 32px 20px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font: 16px/1.5 var(--font);
+}
+main {
+  width: min(100%, 420px);
+  padding: 36px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 6px 20px #11182706;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.03em;
+  margin-bottom: 30px;
+}
+.brand span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius);
+  color: var(--on-accent);
+  background: var(--accent-text);
+}
+h1 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+p, small { color: var(--text-secondary); overflow-wrap: anywhere; }
+.context { margin: 6px 0 0; }
+a { color: var(--accent-text); font-weight: 550; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+form, nav { margin-top: 26px; }
+.field + .field { margin-top: 18px; }
+label { display: block; margin: 0 0 6px; font-weight: 550; font-size: 14px; }
+input, button {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius);
+  min-height: 46px;
+  padding: 10px 12px;
+  color: inherit;
+  font: inherit;
+  background: var(--bg-base);
+  border: 1px solid #c6ccd6;
+}
+input:focus, :focus-visible { outline: 3px solid #c7d2fe; outline-offset: 2px; border-color: var(--accent); }
+button {
+  margin-top: 24px;
+  background: var(--accent-text);
+  border: 0;
+  color: var(--on-accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover { background: #4338ca; }
+small, .forgot { display: block; font-size: 14px; margin-top: 8px; }
+.errorlist { padding: 0; list-style: none; color: var(--btn-outline-danger-text); font-size: 14px; }
+.field .errorlist { margin: 6px 0 0; }
+input[aria-invalid="true"] { border-color: var(--btn-outline-danger-text); }
+.switch { font-size: 14px; margin: 22px 0 0; text-align: center; }
+nav a, .actions { display: flex; justify-content: space-between; align-items: center; }
+nav a { border-bottom: 1px solid var(--border); text-decoration: none; padding: 14px 0; }
+nav a:hover { text-decoration: underline; }
+.actions { font-size: 14px; }
+.actions button { width: auto; margin: 0; }
+@media (max-width: 480px) {
+  body { background: var(--bg-surface); align-items: start; }
+  main { padding: 20px 4px; border: 0; box-shadow: none; }
+}

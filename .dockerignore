@@ -1,4 +1,9 @@
 **
 !Dockerfile
 !server/
-!server/nellits-realm.json
+!server/**
+server/**/__pycache__/
+server/staticfiles/
+server/**/.env*
+server/.env*
+server/identity.sql

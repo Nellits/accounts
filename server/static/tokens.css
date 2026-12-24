@@ -1,0 +1,20 @@
+/* Shared light theme for Build Map and the other Home apps. */
+
+:root {
+  --bg-base: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f7f8fa;
+  --border: #dde1e7;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --text-muted: #9ca3af;
+  --accent: #6366f1;
+  --accent-subtle: rgba(99, 102, 241, 0.08);
+  --accent-text: #4f46e5;
+  --on-accent: #fff;
+  --btn-outline-danger-text: #9f1239;
+  --btn-outline-danger-border: rgba(159, 18, 57, 0.42);
+  --btn-outline-danger-hover-bg: rgba(159, 18, 57, 0.08);
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 8px;
+}

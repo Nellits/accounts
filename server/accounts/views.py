@@ -1,0 +1,98 @@
+from urllib.parse import parse_qs, urlsplit
+
+from django.conf import settings
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import LoginView
+from django.db import IntegrityError, connection
+from django.http import HttpResponseBadRequest, JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_http_methods
+from oauth2_provider.views import AuthorizationView
+
+from .forms import RegisterForm, SignInForm
+
+AUTHORIZE_PATH = settings.OIDC_PATH + "/protocol/openid-connect/auth"
+
+
+def ready(request):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT 1")
+    return JsonResponse({"status": "ok"})
+
+
+def destination(request):
+    target = request.POST.get("next") or request.GET.get("next", "")
+    if target.startswith(AUTHORIZE_PATH + "?") and "\\" not in target and "#" not in target:
+        return target
+    return "/"
+
+
+def form_context(request):
+    target = destination(request)
+    params = parse_qs(urlsplit(target).query)
+    client = settings.CLIENTS.get(params.get("client_id", [""])[0])
+    return {
+        "next": target,
+        "app_name": client["name"] if client else "",
+        "reset_available": bool(settings.EMAIL_HOST and settings.DEFAULT_FROM_EMAIL),
+    }
+
+
+class SignIn(LoginView):
+    template_name = "account_form.html"
+    authentication_form = SignInForm
+    extra_context = {"heading": "Sign in", "action": "Sign in", "signin": True}
+    redirect_authenticated_user = True
+
+    def get_redirect_url(self):
+        return destination(self.request)
+
+
+@sensitive_post_parameters("password1", "password2")
+@require_http_methods(["GET", "POST"])
+def register(request):
+    if request.user.is_authenticated:
+        return redirect(destination(request))
+    form = RegisterForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            user = form.save()
+        except IntegrityError:
+            if not form._meta.model.objects.filter(email=form.cleaned_data["email"]).exists():
+                raise
+            form.add_error("email", "An account with this email already exists.")
+        else:
+            login(request, user)
+            return redirect(destination(request))
+    return render(request, "account_form.html", {
+        "form": form, "heading": "Create your account", "action": "Create account", "register": True,
+    })
+
+
+@login_required
+def home(request):
+    memberships = set(request.user.groups.values_list("name", flat=True))
+    apps = [app for slug, app in settings.CLIENTS.items() if slug in memberships]
+    return render(request, "home.html", {"apps": apps})
+
+
+class Authorize(AuthorizationView):
+    # Only the four configured first-party clients can start sign-in.
+    http_method_names = ["get"]
+
+    def dispatch(self, request, *args, **kwargs):
+        client_id = request.GET.get("client_id")
+        app = settings.CLIENTS.get(client_id)
+        if (not app or request.GET.get("redirect_uri") != app["origin"] + "/api/session/callback"
+                or request.GET.get("response_type") != "code"
+                or request.GET.get("code_challenge_method") != "S256"
+                or not request.GET.get("code_challenge")
+                or "openid" not in request.GET.get("scope", "").split()):
+            return HttpResponseBadRequest("Start sign-in again from your Nellits app.")
+        if request.user.is_authenticated and not request.user.groups.filter(name=client_id).exists():
+            return render(request, "notice.html", {
+                "heading": "Access unavailable", "message": f"Your account has no access to {app['name']}."
+            }, status=403)
+        return super().dispatch(request, *args, **kwargs)

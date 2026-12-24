@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Your apps</h1>
+<p class="context">{{ user.email }}</p>
+<nav aria-label="Nellits apps">
+  {% for app in apps %}<a href="{{ app.origin }}/">{{ app.name }} <span aria-hidden="true">→</span></a>
+  {% empty %}<p>Your account has no apps assigned.</p>{% endfor %}
+</nav>
+<form class="actions" method="post" action="{% url 'logout' %}">
+  {% csrf_token %}
+  <a href="{% url 'password_change' %}">Change password</a>
+  <button type="submit">Sign out</button>
+</form>
+{% endblock %}
