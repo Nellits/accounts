@@ -100,3 +100,16 @@ class ConnectorCredential(models.Model):
     kind = models.CharField(max_length=8)
     expires = models.DateTimeField(db_index=True)
     consumed = models.BooleanField(default=False)
+
+
+class AppSession(models.Model):
+    """Per-client OIDC reference. Django session deletion invalidates every reference."""
+
+    sid = models.CharField(max_length=43, primary_key=True)
+    app = models.CharField(max_length=64)
+    session = models.ForeignKey("sessions.Session", on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["session", "app"], name="unique_web_session_app"),
+        ]

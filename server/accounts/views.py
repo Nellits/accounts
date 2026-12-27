@@ -13,6 +13,7 @@ from oauth2_provider.views import AuthorizationView
 
 from .forms import RegisterForm, SignInForm
 from .household import membership_for
+from .web_sessions import bind_session, may_use
 
 AUTHORIZE_PATH = settings.OIDC_PATH + "/protocol/openid-connect/auth"
 
@@ -90,6 +91,12 @@ class Authorize(AuthorizationView):
     # Only configured first-party clients can start sign-in.
     http_method_names = ["get"]
 
+    def create_authorization_response(self, request, scopes, credentials, allow):
+        # Credentials override URL parameters in oauthlib. Only the signed-in
+        # browser's Accounts session may be bound to this code.
+        credentials["accounts_sid"] = bind_session(request, credentials["client_id"])
+        return super().create_authorization_response(request, scopes, credentials, allow)
+
     def dispatch(self, request, *args, **kwargs):
         client_id = request.GET.get("client_id")
         app = settings.CLIENTS.get(client_id)
@@ -99,10 +106,7 @@ class Authorize(AuthorizationView):
                 or not request.GET.get("code_challenge")
                 or "openid" not in request.GET.get("scope", "").split()):
             return HttpResponseBadRequest("Start sign-in again from your Nellits app.")
-        if request.user.is_authenticated and (
-            not request.user.groups.filter(name=client_id).exists()
-            or (client_id == "finance" and membership_for(request.user) is None)
-        ):
+        if request.user.is_authenticated and not may_use(request.user, client_id):
             return render(request, "notice.html", {
                 "heading": "Access unavailable", "message": f"Your account has no access to {app['name']}."
             }, status=403)

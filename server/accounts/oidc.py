@@ -2,6 +2,7 @@ from django.conf import settings
 from oauth2_provider.oauth2_validators import OAuth2Validator
 
 from .household import membership_for
+from .web_sessions import deadline, may_use
 
 
 def app_groups(request):
@@ -21,12 +22,31 @@ class AccountsValidator(OAuth2Validator):
             "nellits_apps": app_groups,
         }
 
+    def save_authorization_code(self, client_id, code, request, *args, **kwargs):
+        # Persist only server-selected session metadata, never a sid supplied
+        # by the OAuth client in the optional claims parameter.
+        request.claims = {"accounts_sid": request.accounts_sid}
+        return super().save_authorization_code(client_id, code, request, *args, **kwargs)
+
     def validate_code(self, client_id, code, client, request, *args, **kwargs):
         if not super().validate_code(client_id, code, client, request, *args, **kwargs):
             return False
-        if client_id not in settings.CLIENTS or (client_id == "finance" and not membership_for(request.user)):
+        if not may_use(request.user, client_id):
             return False
-        return request.user.is_active and request.user.groups.filter(name=client_id).exists()
+        sid = request.claims.get("accounts_sid") if isinstance(request.claims, dict) else None
+        expires = deadline(client_id, sid, request.user)
+        if not expires:
+            return False
+        request.accounts_session = (sid, expires)
+        return True
+
+    def get_id_token_dictionary(self, token, token_handler, request):
+        claims, expiration = super().get_id_token_dictionary(token, token_handler, request)
+        claims["sid"], claims["nellits_session_exp"] = request.accounts_session
+        return claims, expiration
+
+    def get_discovery_claims(self, request):
+        return [*super().get_discovery_claims(request), "sid", "nellits_session_exp"]
 
     def validate_grant_type(self, client_id, grant_type, client, request, *args, **kwargs):
         # The web apps consume a single code and establish their own local sessions.

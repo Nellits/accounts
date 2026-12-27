@@ -4,6 +4,14 @@ Django and Django OAuth Toolkit provide single sign-in for Blueprint, Inventory,
 
 **Production** uses accounts.nellits.com. A Partner has owner privileges and shared Finance visibility. New partner invitations use an email-bound, one-time code valid for 24 hours.
 
+## Browser sessions
+
+One Accounts sign-in has a fixed 30-day deadline across all apps in that browser. Opening another app does not restart the clock. Older Accounts sessions keep their original deadline. Existing app cookies without a session binding require one pass through Accounts.
+
+Each app gets its own opaque `sid` and the same Unix timestamp `nellits_session_exp` in the signed ID token. The central cookie stays on Accounts. A protected request must verify the binding with `POST /api/session/check` over HTTPS using HTTP Basic with the configured app slug and OIDC client secret. Send only `{"sid": "...", "sub": "..."}` from the signed identity. Never forward browser cookies or Origin headers. Accept only a 200 response with `active: true` and unexpired `expires_at`. Deny access if Accounts cannot be reached. Inactive sessions require a new sign-in, while a 403 means the app grant was revoked. A 401 from this internal endpoint indicates invalid app credentials.
+
+Confirming sign-out in Accounts ends this browser's session across apps on their next protected request. Other browsers and delegated MCP access keep their separate lifetimes. App and household authorization still apply. Deploy the Accounts migration and endpoint before upgrading clients.
+
 ## Household settings
 
 Sign in to Accounts, then open **Your apps → Household settings** at `/household/`. Only household members see this link. Each person belongs to at most one household.
@@ -84,7 +92,7 @@ A valid membership may return `permissions: []`. Check explicitly for `purchases
 
 ## FastAPI integration
 
-The [FastAPI client](packages/nellits-web/nellits_web/login.py) uses a host-only signed session lasting up to one hour. After a fresh Inventory or Finance sign-in, the client retains the verified issuer and subject separately from the public `/api/session/me` response. Its `user.id` remains the directory UUID. Existing sessions can continue to use ordinary app features but need a new sign-in before using household features.
+The [FastAPI client](packages/nellits-web/nellits_web/login.py) uses a signed, host-only cookie bounded by the central session deadline. After a fresh Inventory or Finance sign-in, the client retains the verified issuer and subject separately from the public `/api/session/me` response. Its `user.id` remains the directory UUID. Each protected request verifies the Accounts session before resolving the current user.
 
 Set `PERMISSIONS_KEY` on the app backend to the corresponding value from Accounts. For example, the Inventory service uses the value of Accounts' `INVENTORY_PERMISSIONS_KEY`. Pass the server's fixed app ID to the asynchronous helper.
 
