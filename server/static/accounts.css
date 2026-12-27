@@ -111,3 +111,26 @@ nav a:hover { text-decoration: underline; }
 .access input { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; accent-color: var(--accent-text); }
 .household .cancel { background: var(--bg-base); border: 1px solid var(--border); color: var(--btn-outline-danger-text); }
 .household .cancel:hover { background: var(--bg-elevated); }
+
+main:has(.levels) { width: min(100%, 500px); }
+.household small, .household h2 { overflow-wrap: anywhere; }
+.levels > p { margin: 0 0 12px; }
+.levels label, .access-options label {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  margin-top: 6px;
+}
+.access label:has(:checked) {
+  color: var(--accent-text);
+  background: var(--accent-subtle);
+  border-color: var(--accent-text);
+}
+.access small { font-size: 13px; font-weight: 400; line-height: 1.4; margin-top: 3px; color: var(--text-secondary); }
+.levels:has(input:checked:not([value="custom"])) + .app-access { display: none; }
+.access-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px; }
+.access-options label { font-size: 13px; padding: 10px 2px; justify-content: center; gap: 5px; }
+.access-options input { width: 14px; height: 14px; }
+@media (max-width: 390px) {
+  .access-options label { flex-direction: column; text-align: center; }
+}

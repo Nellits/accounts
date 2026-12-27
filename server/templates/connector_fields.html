@@ -1,8 +1,26 @@
-{% for field in choices %}
-<fieldset class="access">
-  <legend>{{ field.label }}</legend>
-  <label><input name="{{ field.key }}" type="radio" value="off" {% if field.selected == 'off' %}checked{% endif %}>No access</label>
-  <label><input name="{{ field.key }}" type="radio" value="read" {% if field.selected == 'read' %}checked{% endif %}>{{ field.view }}</label>
-  <label><input name="{{ field.key }}" type="radio" value="write" {% if field.selected == 'write' %}checked{% endif %}>View and {{ field.edit|lower }}</label>
+<fieldset class="access levels">
+  <legend>Access level</legend>
+  <p>Applies to {% for field in choices %}{{ field.label }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+  <label><input type="radio" name="level" value="read" {% if preset == 'read' %}checked{% endif %}>
+    <span>Read only<small>View data in all listed apps. No changes.</small></span>
+  </label>
+  <label><input type="radio" name="level" value="write" {% if preset == 'write' %}checked{% endif %}>
+    <span>Full access<small>View and make changes in all listed apps within your household permissions.</small></span>
+  </label>
+  <label><input type="radio" name="level" value="custom" {% if not preset %}checked{% endif %}>
+    <span>Custom<small>Choose a level for each app.</small></span>
+  </label>
 </fieldset>
-{% endfor %}
+<div class="app-access">
+  {% for field in choices %}
+  <fieldset class="access">
+    <legend>{{ field.label }}</legend>
+    <div class="access-options">
+      <label><input name="{{ field.key }}" type="radio" value="off" {% if field.selected == 'off' %}checked{% endif %}>No access</label>
+      <label><input name="{{ field.key }}" type="radio" value="read" {% if field.selected == 'read' %}checked{% endif %}>Read only</label>
+      <label><input name="{{ field.key }}" type="radio" value="write" {% if field.selected == 'write' %}checked{% endif %}>Full access</label>
+    </div>
+    <small>{{ field.view }}. Full access also lets the app {{ field.edit|lower }}.</small>
+  </fieldset>
+  {% endfor %}
+</div>

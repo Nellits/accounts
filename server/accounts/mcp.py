@@ -153,11 +153,19 @@ def choices(available, permissions):
 
 
 def selected(post, available):
+    level_all = post.get("level", "custom")
+    if len(post.getlist("level")) > 1 or level_all not in {"custom", "read", "write"}:
+        return []
+    # Apply presets only to the app controls shown when the form was rendered.
+    if level_all != "custom" and set(available) != set(DOMAINS).intersection(post):
+        return []
     result = []
     for domain in DOMAINS:
         level = post.get(domain, "off")
         if len(post.getlist(domain)) > 1 or level not in {"off", "read", "write"}:
             return []
+        if level_all != "custom" and domain in available:
+            level = level_all
         if level != "off":
             if domain not in available:
                 return []
@@ -392,8 +400,12 @@ def connections(request):
             else:
                 return invalid()
         return redirect("connections")
-    entries = [{"grant": grant, "choices": list(choices(available, grant.permissions))}
-               for grant in grants.select_related("client").order_by("-created_at")]
+    entries = []
+    for grant in grants.select_related("client").order_by("-created_at"):
+        fields = list(choices(available, grant.permissions))
+        levels = {field["selected"] for field in fields}
+        preset = next(iter(levels)) if levels in ({"read"}, {"write"}) else None
+        entries.append({"grant": grant, "choices": fields, "preset": preset})
     return render(request, "connections.html", {
         "heading": "Connected apps & AI access", "entries": entries, "resource": RESOURCE,
     })

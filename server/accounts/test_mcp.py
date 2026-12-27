@@ -182,3 +182,21 @@ class ConnectorTests(TestCase):
         self.assertEqual(self.form("revoke", token=pair["refresh_token"]).status_code, 200)
         self.assertEqual(self.form("token", grant_type="refresh_token",
                                    refresh_token=pair["refresh_token"]).status_code, 400)
+
+    def test_connector_levels(self):
+        page = self.client.get("/mcp/authorize", self.params, secure=True)
+        for label in ["No access", "Read only", "Full access", "Custom"]:
+            self.assertContains(page, label)
+        fields = dict(finance="off", perky="off", inventory="off")
+        pair = self.form("token", **self.grant(level="write", **fields)).json()
+        info = self.inspect(pair["access_token"]).json()
+        self.assertEqual(len(info["permissions"]), 6)
+        page = self.client.get("/connections/", secure=True)
+        self.assertContains(page, 'name="level" value="write" checked')
+        update = dict(grant=info["grantId"], action="update", version="1", level="read", **fields)
+        self.client.post("/connections/", update, secure=True)
+        self.assertEqual(self.inspect(pair["access_token"]).json()["permissions"],
+                         ["finance.read", "perky.read", "inventory.read"])
+        update.pop("finance")
+        self.client.post("/connections/", {**update, "level": "write", "version": "2"}, secure=True)
+        self.assertEqual(len(self.inspect(pair["access_token"]).json()["permissions"]), 3)

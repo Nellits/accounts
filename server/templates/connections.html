@@ -17,7 +17,7 @@
       <input type="hidden" name="grant" value="{{ entry.grant.pk }}">
       <input type="hidden" name="version" value="{{ entry.grant.version }}">
       {% if entry.choices %}
-        {% include "connector_fields.html" with choices=entry.choices %}
+        {% include "connector_fields.html" with choices=entry.choices preset=entry.preset %}
         <button name="action" value="update">Save permissions</button>
       {% else %}
         <p>Your current household permissions disable this connection.</p>
