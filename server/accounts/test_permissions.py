@@ -98,3 +98,14 @@ class PartnerAccessTests(PermissionsTests):
         self.assertEqual(response.status_code, 302)
         membership.refresh_from_db()
         self.assertEqual(membership.role, "partner")
+
+    def test_linking_needs_both_services_and_can_be_revoked(self):
+        HouseholdMember.objects.filter(user=self.owner).update(role="partner")
+        set_purchase_link(self.owner, True)
+        with self.settings(PERMISSIONS_KEYS={"finance": settings.PERMISSIONS_KEYS["finance"]}):
+            self.assertEqual(self.lookup().json()["permissions"], ["finance.shared"])
+        self.assertEqual(self.lookup().json()["permissions"], ["purchases.link", "finance.shared"])
+        self.assertEqual(self.lookup("inventory").json()["permissions"], ["purchases.link"])
+        set_purchase_link(self.owner, False)
+        self.assertEqual(self.lookup().json()["permissions"], ["finance.shared"])
+        self.assertEqual(self.lookup("inventory").json()["permissions"], [])

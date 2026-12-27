@@ -55,7 +55,7 @@
 
   <h2>Connected apps</h2>
   <h3>Inventory purchase linking · {% if household.purchase_link_enabled %}On{% else %}Off{% endif %}</h3>
-  <p>People with access to both apps can link a purchase they select in Finance to an Inventory item. This grants permission for selected purchases only.</p>
+  <p>People with access to both apps can search eligible purchases in Inventory. Saving a selection copies its merchant, date and cost to the item. Turning linking off stops new searches and links. Details already saved on items remain in Inventory.</p>
   {% if owner %}
     <form method="post">
       {% csrf_token %}

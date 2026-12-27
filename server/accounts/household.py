@@ -23,7 +23,8 @@ def membership_for(user):
 def can_link_purchases(user):
     """A feature grant only. Finance and Inventory still authorize their own objects."""
     required = {"finance", "inventory"}
-    if not required.issubset(settings.CLIENTS) or not getattr(user, "is_authenticated", False):
+    if (not required.issubset(settings.CLIENTS) or not required.issubset(settings.PERMISSIONS_KEYS)
+            or not getattr(user, "is_authenticated", False)):
         return False
     return HouseholdMember.objects.filter(
         user_id=user.pk,
