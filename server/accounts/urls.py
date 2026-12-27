@@ -4,7 +4,7 @@ from django.contrib.auth import views as auth
 from django.urls import include, path
 from oauth2_provider import views as oidc
 
-from . import permissions, views
+from . import activation, permissions, views
 
 # Preserve the issuer and endpoints already cached by the four app clients.
 oidc_patterns = [
@@ -25,6 +25,7 @@ urlpatterns = [
     path("health/ready", views.ready),
     path("", views.home, name="home"),
     path("login/", views.SignIn.as_view(), name="login"),
+    path("activate/", activation.activate, name="activate"),
     path("register/", views.register, name="register"),
     path("logout/", auth.LogoutView.as_view(), name="logout"),
     path("change-password/", auth.PasswordChangeView.as_view(

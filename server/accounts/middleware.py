@@ -32,7 +32,7 @@ class AccountsMiddleware:
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         if request.method != "POST" or request.path not in {
-            "/login/", "/register/", "/admin/login/", "/forgot-password/", "/change-password/",
+            "/login/", "/register/", "/activate/", "/admin/login/", "/forgot-password/", "/change-password/",
         }:
             return None
         ip = request.headers.get("X-Real-IP") or request.META.get("REMOTE_ADDR", "")
