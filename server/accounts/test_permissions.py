@@ -72,3 +72,18 @@ class PermissionsTests(TestCase):
         HouseholdMember.objects.filter(user=self.owner).delete()
         self.assertNotIn("finance", app_groups(request))
         self.assertEqual(self.lookup().status_code, 403)
+
+class PartnerAccessTests(PermissionsTests):
+    def test_partner_grants_are_household_specific(self):
+        from .household import set_role
+        from django.core.exceptions import PermissionDenied, ValidationError
+        with self.assertRaises(PermissionDenied):
+            set_role(self.owner, self.owner.pk, "partner")
+        HouseholdMember.objects.filter(user=self.owner).update(role="partner")
+        self.assertEqual(self.lookup().json()["permissions"], ["finance.shared"])
+        self.assertEqual(self.lookup("inventory").json()["permissions"], [])
+        with self.assertRaises(ValidationError):
+            set_role(self.owner, self.owner.pk, "member")
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get("/", secure=True), "Finance")
+        self.assertContains(self.client.get("/household/", secure=True), "Partner")

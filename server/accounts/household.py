@@ -7,6 +7,8 @@ from django.db import transaction
 
 from .models import Household, HouseholdMember
 
+MANAGERS = (HouseholdMember.OWNER, HouseholdMember.PARTNER)
+
 
 def membership_for(user):
     if not getattr(user, "is_authenticated", False) or not user.pk:
@@ -33,12 +35,12 @@ def can_link_purchases(user):
 
 def _locked_household(actor):
     member = membership_for(actor)
-    if not member or member.role != HouseholdMember.OWNER:
+    if not member or member.role not in MANAGERS:
         raise PermissionDenied
     # Serialize changes on a common row, then check the actor again after waiting.
     home = Household.objects.select_for_update().filter(pk=member.household_id).first()
     if not home or not home.members.filter(
-        user_id=actor.pk, role=HouseholdMember.OWNER, user__is_active=True
+        user_id=actor.pk, role__in=MANAGERS, user__is_active=True
     ).exists():
         raise PermissionDenied
     return home
@@ -52,8 +54,8 @@ def _target(home, user_id):
 
 
 def _keep_owner(member):
-    if member.role == HouseholdMember.OWNER and not member.household.members.filter(
-        role=HouseholdMember.OWNER, user__is_active=True
+    if member.role in MANAGERS and not member.household.members.filter(
+        role__in=MANAGERS, user__is_active=True
     ).exclude(pk=member.pk).exists():
         raise ValidationError("Keep at least one active household owner.")
 
@@ -61,8 +63,11 @@ def _keep_owner(member):
 @transaction.atomic
 def set_role(actor, user_id, role):
     member = _target(_locked_household(actor), user_id)
-    if role not in (HouseholdMember.OWNER, HouseholdMember.MEMBER):
-        raise ValidationError("Choose owner or member.")
+    if role == HouseholdMember.PARTNER or member.role == HouseholdMember.PARTNER:
+        if membership_for(actor).role != HouseholdMember.PARTNER:
+            raise PermissionDenied
+    if role not in (*MANAGERS, HouseholdMember.MEMBER):
+        raise ValidationError("Choose partner, owner or member.")
     if role == HouseholdMember.MEMBER:
         _keep_owner(member)
     elif not member.user.is_active:

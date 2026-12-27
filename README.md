@@ -2,7 +2,7 @@
 
 Django and Django OAuth Toolkit provide single sign-in for Blueprint, Inventory, Packages and Todos. Each app uses a separate confidential OpenID Connect client, authorization code flow and S256 PKCE. Finance is optional and requires explicit access.
 
-**Rollout status.** The household feature is local work. No production configuration, user membership or app permissions have changed. The configuration and bootstrap steps below are for an approved environment.
+**Production** uses accounts.nellits.com. A Partner has owner privileges and shared Finance visibility. New partner invitations use an email-bound, one-time code valid for 24 hours.
 
 ## Household settings
 

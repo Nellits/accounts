@@ -43,3 +43,12 @@ class ActivationTests(TestCase):
         self.owner.refresh_from_db()
         self.assertFalse(self.owner.is_active)
         self.assertFalse(self.owner.groups.exists())
+
+    def test_partner_invitation_is_bound_to_email_and_single_use(self):
+        self.owner.email = reserved_email(self.code, self.data["email"])
+        self.owner.save()
+        self.member.role = "partner"
+        self.member.save()
+        bad = dict(self.data, email="wrong@example.test")
+        self.assertContains(self.client.post("/activate/", bad, secure=True), "invalid or expired")
+        self.test_once_preserves_user()

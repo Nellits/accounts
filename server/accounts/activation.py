@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters
@@ -16,8 +17,9 @@ from .forms import RegisterForm
 from .models import HouseholdMember, User
 
 
-def reserved_email(code):
-    digest = sha256(code.encode()).hexdigest()
+def reserved_email(code, email=None):
+    material = code if email is None else code + "\0" + email.strip().lower()
+    digest = sha256(material.encode()).hexdigest()
     return f"{digest}@enrollment.invalid"
 
 
@@ -45,10 +47,11 @@ def activate(request):
         try:
             with transaction.atomic():
                 user = User.objects.select_for_update().filter(
-                    email=reserved_email(form.cleaned_data["code"]),
+                    Q(email=reserved_email(form.cleaned_data["code"]), household_membership__role=HouseholdMember.OWNER)
+                    | Q(email=reserved_email(form.cleaned_data["code"], form.cleaned_data["email"]),
+                        household_membership__role=HouseholdMember.PARTNER),
                     is_active=False, is_staff=False, is_superuser=False,
                     date_joined__gte=timezone.now() - timedelta(hours=24),
-                    household_membership__role=HouseholdMember.OWNER,
                 ).first()
                 if user is None or user.has_usable_password() or user.groups.exists():
                     form.add_error("code", "This invitation is invalid or expired.")

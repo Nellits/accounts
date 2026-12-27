@@ -8,7 +8,7 @@ from django.http import HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
-from .household import membership_for, set_finance_access, set_purchase_link, set_role
+from .household import MANAGERS, membership_for, set_finance_access, set_purchase_link, set_role
 from .models import HouseholdMember
 
 
@@ -35,7 +35,7 @@ def household(request):
     actor = membership_for(request.user)
     if actor is None:
         raise PermissionDenied
-    owner = actor.role == HouseholdMember.OWNER
+    owner = actor.role in MANAGERS
     if request.method == "POST":
         if not owner or request.POST.get("household_id") != str(actor.household_id):
             raise PermissionDenied
@@ -65,5 +65,6 @@ def household(request):
         "household": household,
         "people": people,
         "owner": owner,
+        "partner": actor.role == HouseholdMember.PARTNER,
         "finance_enabled": "finance" in settings.CLIENTS,
     })

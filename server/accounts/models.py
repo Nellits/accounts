@@ -53,18 +53,19 @@ class Household(models.Model):
 
 
 class HouseholdMember(models.Model):
+    PARTNER = "partner"
     OWNER = "owner"
     MEMBER = "member"
 
     household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name="members")
     user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="household_membership")
     role = models.CharField(
-        max_length=6, choices=[(OWNER, "Owner"), (MEMBER, "Member")], default=MEMBER
+        max_length=7, choices=[(PARTNER, "Partner"), (OWNER, "Owner"), (MEMBER, "Member")], default=MEMBER
     )
 
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(role__in=("owner", "member")), name="valid_household_role"
+                condition=models.Q(role__in=("owner", "member", "partner")), name="valid_household_role"
             ),
         ]

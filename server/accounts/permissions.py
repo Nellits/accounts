@@ -10,7 +10,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .household import can_link_purchases, membership_for
-from .models import User
+from .models import HouseholdMember, User
 
 
 @csrf_exempt  # No session or cookie authentication. Each server has a distinct key.
@@ -41,8 +41,12 @@ def context(request):
     member = membership_for(user)
     if not member:
         return denied
+    partner = member.role == HouseholdMember.PARTNER
+    permissions = ["purchases.link"] if can_link_purchases(user) else []
+    if app == "finance" and partner:
+        permissions.append("finance.shared")
     return JsonResponse({
         "householdId": str(member.household_id),
-        "role": member.role,
-        "permissions": ["purchases.link"] if can_link_purchases(user) else [],
+        "role": HouseholdMember.OWNER if partner else member.role,
+        "permissions": permissions,
     })

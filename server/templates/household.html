@@ -3,7 +3,7 @@
 <section class="household" aria-labelledby="household-heading">
   <a href="{% url 'home' %}">← Your apps</a>
   <h1 id="household-heading">{{ household.name }}</h1>
-  <p class="context">Owners manage roles, Finance access and connected apps.</p>
+  <p class="context">Partners share all financial activity and bank connections. Partners and owners manage household access.</p>
   {% for message in messages %}
     {% if message.tags == "error" %}
       <p role="alert" class="errorlist">{{ message }}</p>
@@ -16,7 +16,7 @@
   {% for person in people %}
     {% with member=person.member %}
       <section class="person" aria-labelledby="name-{{ member.user_id }}">
-        <h3 id="name-{{ member.user_id }}">{{ member.user.email }}{% if user.pk == member.user_id %} (you){% endif %}</h3>
+        <h3 id="name-{{ member.user_id }}">{% if member.user.is_active %}{{ member.user.email }}{% else %}Pending invitation{% endif %}{% if user.pk == member.user_id %} (you){% endif %}</h3>
         <p>{{ member.role|capfirst }}{% if not member.user.is_active %} · Inactive{% else %} · Finance {% if not finance_enabled %}not configured{% elif person.finance %}on{% else %}off{% endif %} · Inventory {% if person.inventory %}on{% else %}off{% endif %}{% endif %}</p>
         {% if owner and member.user.is_active %}
           <div class="person-actions">
@@ -25,9 +25,12 @@
               <input type="hidden" name="household_id" value="{{ household.pk }}">
               <input type="hidden" name="user_id" value="{{ member.user_id }}">
               <input type="hidden" name="action" value="role">
-              {% if member.role == "owner" %}
+              {% if partner and member.role != "partner" %}
+                <button name="value" value="partner">Make partner and share all finances</button>
+              {% endif %}
+              {% if member.role == "owner" or member.role == "partner" and partner %}
                 <button name="value" value="member">Make member</button>
-              {% else %}
+              {% elif member.role == "member" %}
                 <button name="value" value="owner">Make owner</button>
               {% endif %}
             </form>
