@@ -4,7 +4,7 @@ from django.contrib.auth import views as auth
 from django.urls import include, path
 from oauth2_provider import views as oidc
 
-from . import activation, permissions, views
+from . import activation, mcp, permissions, views
 
 # Preserve the issuer and endpoints already cached by the four app clients.
 oidc_patterns = [
@@ -19,6 +19,13 @@ oidc_patterns = [
 ]
 
 urlpatterns = [
+    path(".well-known/oauth-authorization-server", mcp.metadata),
+    path("mcp/register", mcp.register),
+    path("mcp/authorize", mcp.authorize),
+    path("mcp/token", mcp.token),
+    path("mcp/revoke", mcp.revoke),
+    path("api/mcp/introspect", mcp.introspect),
+    path("connections/", mcp.connections, name="connections"),
     path("api/household/context", permissions.context),
     path("household/", include("accounts.household_urls")),
     path(settings.OIDC_PATH.lstrip("/") + "/", include((oidc_patterns, "oauth2_provider"))),

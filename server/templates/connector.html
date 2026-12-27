@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="household">
+  <h1>Connect to Nellits</h1>
+  <p>{{ user.email }} · {{ household.name }}</p>
+  <h2>{{ client.name }}</h2>
+  <p>This name comes from the requesting app. Continue only if you started this connection and recognize the callback below.</p>
+  <small>{{ uri }}</small>
+  <p>The app can use these permissions until you revoke access or the connection expires after 30 days of inactivity.</p>
+  {% if error %}<p role="alert" class="errorlist">{{ error }}</p>{% endif %}
+  <form method="post" action="/mcp/authorize">
+    {% csrf_token %}
+    <input type="hidden" name="ticket" value="{{ ticket }}">
+    {% include "connector_fields.html" %}
+    <button name="action" value="allow">Allow selected access</button>
+    <button class="cancel" name="action" value="deny">Cancel</button>
+  </form>
+</section>
+{% endblock %}

@@ -45,9 +45,10 @@ class AccountsMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         if not request.path.startswith("/admin/"):
+            mcp_destination = getattr(request, "mcp_destination", "")
             response["Content-Security-Policy"] = (
                 "default-src 'none'; style-src 'self'; img-src 'self'; "
-                f"frame-ancestors 'none'; base-uri 'none'; form-action 'self' {self.app_origins}"
+                f"frame-ancestors 'none'; base-uri 'none'; form-action 'self' {self.app_origins} {mcp_destination}"
             )
         if response.get("Content-Type", "").startswith("text/html"):
             response["Cache-Control"] = "no-store"

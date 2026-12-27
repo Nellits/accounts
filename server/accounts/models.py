@@ -69,3 +69,34 @@ class HouseholdMember(models.Model):
                 condition=models.Q(role__in=("owner", "member", "partner")), name="valid_household_role"
             ),
         ]
+
+
+class ConnectorClient(models.Model):
+    """Public OAuth clients are deliberately separate from first-party OIDC apps."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=80)
+    redirects = models.JSONField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ConnectorGrant(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    member = models.ForeignKey(HouseholdMember, on_delete=models.CASCADE)
+    subject = models.UUIDField()
+    household = models.UUIDField()
+    client = models.ForeignKey(ConnectorClient, on_delete=models.CASCADE)
+    redirect = models.CharField(max_length=512)
+    permissions = models.JSONField()
+    challenge = models.CharField(max_length=43)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires = models.DateTimeField(db_index=True)
+    revoked = models.DateTimeField(null=True)
+    version = models.PositiveIntegerField(default=1)
+
+
+class ConnectorCredential(models.Model):
+    digest = models.CharField(max_length=64, primary_key=True)
+    grant = models.ForeignKey(ConnectorGrant, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=8)
+    expires = models.DateTimeField(db_index=True)
+    consumed = models.BooleanField(default=False)

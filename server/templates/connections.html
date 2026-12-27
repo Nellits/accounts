@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="household">
+  <a href="{% url 'home' %}">← Your apps</a>
+  <h1>Connected apps &amp; AI access</h1>
+  <p>Control which apps can act as {{ user.email }}. Changes take effect on the next request.</p>
+  {% for message in messages %}
+    <p {% if message.tags == 'error' %}role="alert" class="errorlist"{% else %}role="status"{% endif %}>{{ message }}</p>
+  {% endfor %}
+  {% for entry in entries %}
+  <section class="person">
+    <h2>{{ entry.grant.client.name }}</h2>
+    <p>Connected {{ entry.grant.created_at|date:"M j, Y · H:i" }} UTC</p>
+    <small>{{ entry.grant.redirect }}</small>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="grant" value="{{ entry.grant.pk }}">
+      <input type="hidden" name="version" value="{{ entry.grant.version }}">
+      {% if entry.choices %}
+        {% include "connector_fields.html" with choices=entry.choices %}
+        <button name="action" value="update">Save permissions</button>
+      {% else %}
+        <p>Your current household permissions disable this connection.</p>
+      {% endif %}
+      <button class="cancel" name="action" value="revoke">Revoke connection</button>
+    </form>
+  </section>
+  {% empty %}<h2>No connections yet</h2>{% endfor %}
+  <p>To add a connection, use this MCP address in your AI client and sign in with Nellits.</p>
+  <small>{{ resource }}</small>
+</section>
+{% endblock %}

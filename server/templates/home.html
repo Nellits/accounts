@@ -8,6 +8,7 @@
 </nav>
 {% if household_member %}
 <a class="household-link" href="{% url 'household' %}">Household settings</a>
+<br><a class="household-link" href="{% url 'connections' %}">Connected apps &amp; AI access</a>
 {% endif %}
 <form class="actions" method="post" action="{% url 'logout' %}">
   {% csrf_token %}

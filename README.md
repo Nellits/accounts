@@ -102,3 +102,15 @@ async def require_purchase_link(request):
 Call this check before linking a purchase and verify local item ownership. The helper returns current permissions, raises HTTP 401 for a missing or outdated session, 403 for denied access and 503 if Accounts cannot be reached or the response is invalid. Normal login and `/api/session/me` do not call the permissions API.
 
 Form styles use the shared tokens from `Nellits/shared-components` v0.1.0.
+
+## Connected apps and AI access
+
+Set the same independent `MCP_SERVICE_KEY` on Accounts and the Nellits MCP gateway. Use 32–128 URL-safe characters. Without it, authorization, registration and token exchange are disabled. Deployment runs the connector migration automatically. Existing OIDC app sign-ins are separate.
+
+Add `https://mcp.nellits.com/mcp` in a compatible client. Accounts publishes authorization metadata at `/.well-known/oauth-authorization-server`. Public clients register using `/mcp/register` and use the authorization code flow with S256 PKCE. Accepted callbacks are explicit ChatGPT and Claude endpoints or HTTP loopback listeners with a port. Registered loopback ports may change between sessions. Code exchange requires the precise URI used at authorization. The only resource is the gateway and the only OAuth scope is `nellits`.
+
+Each connection begins with all permissions off. Partners with Finance access can independently grant Finance and Perky. Partners and owners with Inventory access can grant Inventory. Each domain allows no access, read or read and write. The client name is self-reported. Check the callback and approve only connections you initiated. Use [Connected apps and AI access](https://accounts.nellits.com/connections/) to change a grant or revoke it. Other household members cannot edit your grants. Removing a membership deletes its grants.
+
+The gateway must POST `{"token":"<opaque access token>"}` as JSON to `/api/mcp/introspect` over HTTPS, with `Authorization: Bearer <MCP_SERVICE_KEY>` and no cookies or Origin. Check active status, audience, scope, expiry and permissions on every request. An active response includes the OIDC subject UUID, household ID, grant ID and client ID. The returned permissions reflect both the individual grant and current household and app access. The downstream app still checks its own resource permissions. Changes apply on the next request, though a client may need to refresh its tool list.
+
+Authorization codes last 90 seconds. Access tokens expire after one hour. Refresh tokens rotate on use and expire after 30 days without renewal. Replaying a consumed code or refresh token invalidates the connection. Credentials are stored as digests. Never log token bodies. Clients can revoke a grant through `/mcp/revoke` with a form-encoded client ID and token.

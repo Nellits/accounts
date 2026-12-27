@@ -25,9 +25,9 @@ def ready(request):
 
 def destination(request):
     target = request.POST.get("next") or request.GET.get("next", "")
-    if target == "/household/":
+    if target in ("/household/", "/connections/"):
         return target
-    if target.startswith(AUTHORIZE_PATH + "?") and "\\" not in target and "#" not in target:
+    if target.startswith((AUTHORIZE_PATH + "?", "/mcp/authorize?")) and "\\" not in target and "#" not in target:
         return target
     return "/"
 

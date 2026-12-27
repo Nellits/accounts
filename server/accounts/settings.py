@@ -177,3 +177,10 @@ OAUTH2_PROVIDER = {
     "REFRESH_TOKEN_EXPIRE_SECONDS": 3600,
     "REFRESH_TOKEN_REUSE_PROTECTION": True,
 }
+
+MCP_SERVICE_KEY = os.environ.get("MCP_SERVICE_KEY", "")
+if MCP_SERVICE_KEY and (
+    not re.fullmatch(r"[a-zA-Z0-9_-]{32,128}", MCP_SERVICE_KEY)
+    or MCP_SERVICE_KEY in {SECRET_KEY, *PERMISSIONS_KEYS.values(), *(c["secret"] for c in CLIENTS.values())}
+):
+    raise ImproperlyConfigured("Use an independent, strong MCP service credential")

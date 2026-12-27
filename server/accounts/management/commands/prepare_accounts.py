@@ -1,9 +1,11 @@
+from datetime import timedelta
+
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import connection
 from django.utils import timezone
 
-from accounts.models import Attempt
+from accounts.models import Attempt, ConnectorClient, ConnectorCredential, ConnectorGrant
 
 
 class Command(BaseCommand):
@@ -16,4 +18,8 @@ class Command(BaseCommand):
         call_command("sync_clients")
         call_command("clearsessions")
         call_command("cleartokens", verbosity=0)
-        Attempt.objects.filter(expires__lte=timezone.now()).delete()
+        now = timezone.now()
+        Attempt.objects.filter(expires__lte=now).delete()
+        ConnectorCredential.objects.filter(kind="access", expires__lte=now).delete()
+        ConnectorGrant.objects.filter(expires__lte=now).delete()
+        ConnectorClient.objects.filter(connectorgrant=None, created_at__lt=now - timedelta(days=90)).delete()

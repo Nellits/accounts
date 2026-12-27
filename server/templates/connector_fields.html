@@ -1,0 +1,8 @@
+{% for field in choices %}
+<fieldset class="access">
+  <legend>{{ field.label }}</legend>
+  <label><input name="{{ field.key }}" type="radio" value="off" {% if field.selected == 'off' %}checked{% endif %}>No access</label>
+  <label><input name="{{ field.key }}" type="radio" value="read" {% if field.selected == 'read' %}checked{% endif %}>{{ field.view }}</label>
+  <label><input name="{{ field.key }}" type="radio" value="write" {% if field.selected == 'write' %}checked{% endif %}>View and {{ field.edit|lower }}</label>
+</fieldset>
+{% endfor %}

@@ -104,3 +104,10 @@ nav a:hover { text-decoration: underline; }
   padding: 8px 10px;
 }
 .household .person-actions button:hover { background: var(--accent-subtle); }
+
+.access { padding: 0; margin: 18px 0 0; border: none; min-width: 0; }
+.access legend { font-size: 15px; font-weight: 650; padding: 0; }
+.access label { display: flex; align-items: center; gap: 10px; margin: 0; padding: 6px 0; cursor: pointer; }
+.access input { width: 18px; height: 18px; min-height: 0; flex: none; margin: 0; accent-color: var(--accent-text); }
+.household .cancel { background: var(--bg-base); border: 1px solid var(--border); color: var(--btn-outline-danger-text); }
+.household .cancel:hover { background: var(--bg-elevated); }
