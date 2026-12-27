@@ -87,3 +87,14 @@ class PartnerAccessTests(PermissionsTests):
         self.client.force_login(self.owner)
         self.assertContains(self.client.get("/", secure=True), "Finance")
         self.assertContains(self.client.get("/household/", secure=True), "Partner")
+
+    def test_partner_can_promote_a_household_member(self):
+        HouseholdMember.objects.filter(user=self.owner).update(role="partner")
+        other = User.objects.create_user("other@example.test")
+        membership = HouseholdMember.objects.create(user=other, household=self.home)
+        self.client.force_login(self.owner)
+        response = self.client.post("/household/", {"action": "role", "value": "partner",
+            "household_id": str(self.home.pk), "user_id": str(other.pk)}, secure=True)
+        self.assertEqual(response.status_code, 302)
+        membership.refresh_from_db()
+        self.assertEqual(membership.role, "partner")

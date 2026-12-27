@@ -20,7 +20,7 @@ def _change(request):
         return "Purchase linking updated."
 
     target = UUID(request.POST.get("user_id", ""))
-    if action == "role" and value in (HouseholdMember.OWNER, HouseholdMember.MEMBER):
+    if action == "role" and value in (*MANAGERS, HouseholdMember.MEMBER):
         set_role(request.user, target, value)
         return "Household role updated."
     if action == "finance" and value in ("on", "off"):
