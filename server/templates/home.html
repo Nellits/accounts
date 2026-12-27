@@ -6,6 +6,9 @@
   {% for app in apps %}<a href="{{ app.origin }}/">{{ app.name }} <span aria-hidden="true">→</span></a>
   {% empty %}<p>Your account has no apps assigned.</p>{% endfor %}
 </nav>
+{% if household_member %}
+<a class="household-link" href="{% url 'household' %}">Household settings</a>
+{% endif %}
 <form class="actions" method="post" action="{% url 'logout' %}">
   {% csrf_token %}
   <a href="{% url 'password_change' %}">Change password</a>

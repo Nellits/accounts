@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -20,6 +21,7 @@ def origin(variable):
 
 ACCOUNTS_ORIGIN = origin("ACCOUNTS_ORIGIN")
 OIDC_PATH = "/realms/nellits"
+DEFAULT_SIGNUP_APPS = ("blueprint", "inventory", "packages", "todos")
 CLIENTS = {
     slug: {
         "name": name,
@@ -33,6 +35,26 @@ CLIENTS = {
         "todos": "Todos",
     }.items()
 }
+FINANCE_ENABLED = bool(os.getenv("FINANCE_ORIGIN") or os.getenv("FINANCE_CLIENT_SECRET"))
+if FINANCE_ENABLED:
+    CLIENTS["finance"] = {
+        "name": "Finance",
+        "origin": origin("FINANCE_ORIGIN"),
+        "secret": os.environ["FINANCE_CLIENT_SECRET"],
+    }
+
+# Separate backchannel credentials from OIDC login secrets. No key disables that caller.
+PERMISSIONS_KEYS = {
+    slug: os.environ[slug.upper() + "_PERMISSIONS_KEY"]
+    for slug in ("finance", "inventory")
+    if slug in CLIENTS and os.getenv(slug.upper() + "_PERMISSIONS_KEY")
+}
+if (any(not re.fullmatch(r"[a-zA-Z0-9_-]{32,128}", key)
+        for key in PERMISSIONS_KEYS.values())
+        or len(set(PERMISSIONS_KEYS.values())) != len(PERMISSIONS_KEYS)
+        or set(PERMISSIONS_KEYS.values()) & {SECRET_KEY, *(c["secret"] for c in CLIENTS.values())}):
+    raise ImproperlyConfigured("Use independent, strong permissions keys per service")
+
 if len(SECRET_KEY) < 50 or any(len(c["secret"]) < 32 for c in CLIENTS.values()):
     raise ImproperlyConfigured("Accounts needs strong session and client secrets")
 

@@ -12,6 +12,7 @@ from django.views.decorators.http import require_http_methods
 from oauth2_provider.views import AuthorizationView
 
 from .forms import RegisterForm, SignInForm
+from .household import membership_for
 
 AUTHORIZE_PATH = settings.OIDC_PATH + "/protocol/openid-connect/auth"
 
@@ -24,6 +25,8 @@ def ready(request):
 
 def destination(request):
     target = request.POST.get("next") or request.GET.get("next", "")
+    if target == "/household/":
+        return target
     if target.startswith(AUTHORIZE_PATH + "?") and "\\" not in target and "#" not in target:
         return target
     return "/"
@@ -74,12 +77,17 @@ def register(request):
 @login_required
 def home(request):
     memberships = set(request.user.groups.values_list("name", flat=True))
+    household_member = membership_for(request.user)
+    if household_member is None:
+        memberships.discard("finance")
     apps = [app for slug, app in settings.CLIENTS.items() if slug in memberships]
-    return render(request, "home.html", {"apps": apps})
+    return render(request, "home.html", {
+        "apps": apps, "household_member": household_member,
+    })
 
 
 class Authorize(AuthorizationView):
-    # Only the four configured first-party clients can start sign-in.
+    # Only configured first-party clients can start sign-in.
     http_method_names = ["get"]
 
     def dispatch(self, request, *args, **kwargs):
@@ -91,7 +99,10 @@ class Authorize(AuthorizationView):
                 or not request.GET.get("code_challenge")
                 or "openid" not in request.GET.get("scope", "").split()):
             return HttpResponseBadRequest("Start sign-in again from your Nellits app.")
-        if request.user.is_authenticated and not request.user.groups.filter(name=client_id).exists():
+        if request.user.is_authenticated and (
+            not request.user.groups.filter(name=client_id).exists()
+            or (client_id == "finance" and membership_for(request.user) is None)
+        ):
             return render(request, "notice.html", {
                 "heading": "Access unavailable", "message": f"Your account has no access to {app['name']}."
             }, status=403)

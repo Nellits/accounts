@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="household" aria-labelledby="household-heading">
+  <a href="{% url 'home' %}">← Your apps</a>
+  <h1 id="household-heading">{{ household.name }}</h1>
+  <p class="context">Owners manage roles, Finance access and connected apps.</p>
+  {% for message in messages %}
+    {% if message.tags == "error" %}
+      <p role="alert" class="errorlist">{{ message }}</p>
+    {% else %}
+      <p role="status">{{ message }}</p>
+    {% endif %}
+  {% endfor %}
+
+  <h2>People</h2>
+  {% for person in people %}
+    {% with member=person.member %}
+      <section class="person" aria-labelledby="name-{{ member.user_id }}">
+        <h3 id="name-{{ member.user_id }}">{{ member.user.email }}{% if user.pk == member.user_id %} (you){% endif %}</h3>
+        <p>{{ member.role|capfirst }}{% if not member.user.is_active %} · Inactive{% else %} · Finance {% if not finance_enabled %}not configured{% elif person.finance %}on{% else %}off{% endif %} · Inventory {% if person.inventory %}on{% else %}off{% endif %}{% endif %}</p>
+        {% if owner and member.user.is_active %}
+          <div class="person-actions">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="household_id" value="{{ household.pk }}">
+              <input type="hidden" name="user_id" value="{{ member.user_id }}">
+              <input type="hidden" name="action" value="role">
+              {% if member.role == "owner" %}
+                <button name="value" value="member">Make member</button>
+              {% else %}
+                <button name="value" value="owner">Make owner</button>
+              {% endif %}
+            </form>
+            {% if finance_enabled or person.finance %}
+              <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="household_id" value="{{ household.pk }}">
+                <input type="hidden" name="user_id" value="{{ member.user_id }}">
+                <input type="hidden" name="action" value="finance">
+                {% if person.finance %}
+                  <button name="value" value="off">Disable Finance</button>
+                {% else %}
+                  <button name="value" value="on">Enable Finance</button>
+                {% endif %}
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      </section>
+    {% endwith %}
+  {% endfor %}
+
+  <h2>Connected apps</h2>
+  <h3>Inventory purchase linking · {% if household.purchase_link_enabled %}On{% else %}Off{% endif %}</h3>
+  <p>People with access to both apps can link a purchase they select in Finance to an Inventory item. This grants permission for selected purchases only.</p>
+  {% if owner %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="household_id" value="{{ household.pk }}">
+      <input type="hidden" name="action" value="purchase_link">
+      {% if household.purchase_link_enabled %}
+        <button name="value" value="off">Turn off purchase linking</button>
+      {% else %}
+        <button name="value" value="on">Allow purchase linking</button>
+      {% endif %}
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

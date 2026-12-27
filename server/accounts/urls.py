@@ -4,7 +4,7 @@ from django.contrib.auth import views as auth
 from django.urls import include, path
 from oauth2_provider import views as oidc
 
-from . import views
+from . import permissions, views
 
 # Preserve the issuer and endpoints already cached by the four app clients.
 oidc_patterns = [
@@ -19,6 +19,8 @@ oidc_patterns = [
 ]
 
 urlpatterns = [
+    path("api/household/context", permissions.context),
+    path("household/", include("accounts.household_urls")),
     path(settings.OIDC_PATH.lstrip("/") + "/", include((oidc_patterns, "oauth2_provider"))),
     path("health/ready", views.ready),
     path("", views.home, name="home"),

@@ -84,3 +84,23 @@ nav a:hover { text-decoration: underline; }
   body { background: var(--bg-surface); align-items: start; }
   main { padding: 20px 4px; border: 0; box-shadow: none; }
 }
+
+.household-link { display: inline-block; margin-top: 22px; font-size: 14px; }
+.household h1 { margin-top: 16px; overflow-wrap: anywhere; }
+.household h2 { font-size: 19px; margin: 24px 0 8px; letter-spacing: -.02em; }
+.household h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.household p { font-size: 14px; margin: 4px 0 0; }
+.household [role="status"] { background: var(--accent-subtle); border-radius: var(--radius); }
+.household [role="status"], .household [role="alert"] { margin-top: 14px; padding: 10px; }
+.household .person { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.household .person-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.household form, .household button { margin: 0; }
+.household button { margin-top: 12px; font-size: 14px; }
+.household .person-actions button {
+  background: var(--bg-base);
+  color: var(--accent-text);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  padding: 8px 10px;
+}
+.household .person-actions button:hover { background: var(--accent-subtle); }

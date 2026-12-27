@@ -5,6 +5,9 @@ import os
 import time
 from typing import Annotated
 from urllib.parse import urlencode, urlsplit
+from uuid import UUID
+
+import httpx
 from sqlalchemy import create_engine, text
 from starlette.concurrency import run_in_threadpool
 
@@ -28,6 +31,44 @@ def user_id(user: Annotated[dict, Depends(_user)]) -> str:
 
 
 CurrentUserId = Annotated[str, Depends(user_id)]
+
+
+async def household_context(request: Request, app_id: str) -> dict:
+    """Check current access for this app's signed-in user. Never trust browser-supplied IDs."""
+    _user(request)
+    identity = request.session.get("household_identity", {})
+    issuer = os.getenv("OIDC_ISSUER", "").rstrip("/")
+    if (app_id not in ("finance", "inventory") or identity.get("app") != app_id
+            or identity.get("issuer") != issuer or not identity.get("subject")):
+        raise HTTPException(401, "Sign in again to use household features")
+
+    key = os.getenv("PERMISSIONS_KEY")
+    origin = urlsplit(issuer)
+    if (not key or origin.scheme != "https" or not origin.hostname or origin.username is not None
+            or origin.query or origin.fragment or origin.path != "/realms/nellits"):
+        raise HTTPException(503, "Household permissions unavailable")
+
+    try:
+        async with httpx.AsyncClient(timeout=5, follow_redirects=False, trust_env=False) as client:
+            response = await client.post(
+                f"https://{origin.netloc}/api/household/context",
+                headers={"Authorization": f"Bearer {key}", "X-Nellits-App": app_id},
+                json={"issuer": issuer, "subject": identity["subject"]},
+            )
+        if response.status_code == 403:
+            raise HTTPException(403, "Household access denied")
+        if response.status_code != 200:
+            raise ValueError
+        data = response.json()
+        if (not isinstance(data, dict) or data.get("role") not in ("owner", "member")
+                or not isinstance(data.get("householdId"), str)
+                or not isinstance(data.get("permissions"), list)
+                or not all(isinstance(p, str) for p in data["permissions"])):
+            raise ValueError
+        return {"householdId": str(UUID(data["householdId"])), "role": data["role"],
+                "permissions": data["permissions"]}
+    except (httpx.HTTPError, ValueError):
+        raise HTTPException(503, "Household permissions unavailable") from None
 
 
 def install_login(app: FastAPI, app_id: str) -> None:
@@ -93,6 +134,9 @@ def install_login(app: FastAPI, app_id: str) -> None:
         destination = request.session.get("return_to", "/")
         request.session.clear()
         request.session["user"] = {"id": owner, "email": claims.get("email"), "name": claims.get("name")}
+        if app_id in ("finance", "inventory"):
+            # Separate from the public /me projection and the directory-resolved user ID.
+            request.session["household_identity"] = {"app": app_id, "issuer": issuer, "subject": subject}
         request.session["expires"] = int(time.time()) + 3600
         return RedirectResponse(origin + destination, status_code=303)
 

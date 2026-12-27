@@ -32,5 +32,5 @@ class RegisterForm(BaseUserCreationForm):
     def save(self, commit=True):
         user = super().save(commit=commit)
         if commit:
-            user.groups.set(Group.objects.filter(name__in=settings.CLIENTS.keys()))
+            user.groups.set(Group.objects.filter(name__in=settings.DEFAULT_SIGNUP_APPS))
         return user

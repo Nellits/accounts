@@ -41,3 +41,30 @@ class Attempt(models.Model):
     key = models.CharField(max_length=64, primary_key=True)
     count = models.PositiveIntegerField(default=1)
     expires = models.DateTimeField(db_index=True)
+
+
+class Household(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=120)
+    purchase_link_enabled = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.name
+
+
+class HouseholdMember(models.Model):
+    OWNER = "owner"
+    MEMBER = "member"
+
+    household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name="members")
+    user = models.OneToOneField(User, on_delete=models.PROTECT, related_name="household_membership")
+    role = models.CharField(
+        max_length=6, choices=[(OWNER, "Owner"), (MEMBER, "Member")], default=MEMBER
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(role__in=("owner", "member")), name="valid_household_role"
+            ),
+        ]
