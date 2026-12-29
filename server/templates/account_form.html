@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load static %}
 {% block content %}
+{% if signin %}<script nonce="{{ request.login_nonce }}" defer src="{% static 'login.js' %}"></script>{% endif %}
 <h1>{{ heading }}</h1>
 {% if app_name %}<p class="context">Continue to {{ app_name }}</p>{% endif %}
 {% if form %}
-<form method="post">
+<form method="post"{% if signin %} id="sign-in"{% endif %}>
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
   {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}

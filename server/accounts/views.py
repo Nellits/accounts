@@ -1,3 +1,4 @@
+from time import time
 from urllib.parse import parse_qs, urlsplit
 
 from django.conf import settings
@@ -7,6 +8,8 @@ from django.contrib.auth.views import LoginView
 from django.db import IntegrityError, connection
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import redirect, render
+from django.utils.crypto import constant_time_compare, salted_hmac
+from django.views.csrf import csrf_failure as reject_csrf
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 from oauth2_provider.views import AuthorizationView
@@ -44,11 +47,39 @@ def form_context(request):
     }
 
 
+def login_fingerprint(request):
+    # Bind the retry to the masked form token and the validated local destination.
+    token = request.POST.get("csrfmiddlewaretoken", "")
+    return salted_hmac("accounts.login.retry", token + "\0" + destination(request),
+                       algorithm="sha256").hexdigest() if token else ""
+
+
+def csrf_failure(request, reason=""):
+    # Login rotates the CSRF cookie. A second submit can interrupt the first
+    # redirect. Discard the POST and only resume the already approved GET.
+    if (request.path == settings.LOGIN_URL and request.method == "POST"
+            and request.is_secure() and request.headers.get("Origin") == settings.ACCOUNTS_ORIGIN
+            and request.user.is_authenticated and request.session.get("login_retry_until", 0) > time()
+            and request.session.get("login_fingerprint")
+            and constant_time_compare(request.session["login_fingerprint"], login_fingerprint(request))):
+        response = redirect(destination(request))
+        response.status_code = 303
+        response["Cache-Control"] = "no-store"
+        return response
+    return reject_csrf(request, reason=reason)
+
+
 class SignIn(LoginView):
     template_name = "account_form.html"
     authentication_form = SignInForm
     extra_context = {"heading": "Sign in", "action": "Sign in", "signin": True}
     redirect_authenticated_user = True
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        self.request.session["login_fingerprint"] = login_fingerprint(self.request)
+        self.request.session["login_retry_until"] = time() + 30
+        return response
 
     def get_redirect_url(self):
         return destination(self.request)

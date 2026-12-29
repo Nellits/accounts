@@ -1,4 +1,5 @@
 from datetime import timedelta
+from secrets import token_urlsafe
 
 from django.conf import settings
 from django.db import transaction
@@ -43,11 +44,15 @@ class AccountsMiddleware:
         return None
 
     def __call__(self, request):
+        script_policy = ""
+        if request.path == settings.LOGIN_URL:
+            request.login_nonce = token_urlsafe(24)
+            script_policy = f"script-src 'nonce-{request.login_nonce}'; "
         response = self.get_response(request)
         if not request.path.startswith("/admin/"):
             mcp_destination = getattr(request, "mcp_destination", "")
             response["Content-Security-Policy"] = (
-                "default-src 'none'; style-src 'self'; img-src 'self'; "
+                f"{script_policy}default-src 'none'; style-src 'self'; img-src 'self'; "
                 f"frame-ancestors 'none'; base-uri 'none'; form-action 'self' {self.app_origins} {mcp_destination}"
             )
         if response.get("Content-Type", "").startswith("text/html"):

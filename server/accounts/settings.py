@@ -66,6 +66,7 @@ SECURE_HSTS_SECONDS = 31536000
 SECURE_REFERRER_POLICY = "same-origin"
 CSRF_COOKIE_NAME = "__Host-nellits-csrf"
 CSRF_COOKIE_SECURE = True
+CSRF_FAILURE_VIEW = "accounts.views.csrf_failure"
 CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_NAME = "__Host-nellits-sso"
 SESSION_COOKIE_SECURE = True

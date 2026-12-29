@@ -2,7 +2,8 @@ import base64
 import hashlib
 import json
 from datetime import timedelta
-from urllib.parse import parse_qs, urlsplit
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib.sessions.models import Session
@@ -125,3 +126,84 @@ class WebSessionTests(TestCase):
         claims = self.claims("inventory")
         Session.objects.filter(pk=self.session.pk).update(expire_date=timezone.now() - timedelta(seconds=1))
         self.assertEqual(self.check("inventory", claims).json(), {"active": False})
+
+
+class DuplicateLoginTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("sync_clients")
+        cls.user = User.objects.create_user("login@example.test", "local-test-password")
+        from django.contrib.auth.models import Group
+        cls.user.groups.add(Group.objects.get(name="finance"))
+        HouseholdMember.objects.create(
+            user=cls.user, household=Household.objects.create(name="Home"), role=HouseholdMember.OWNER
+        )
+
+    def setUp(self):
+        self.browser = Client(enforce_csrf_checks=True, HTTP_HOST="accounts.example.test",
+                              HTTP_ORIGIN=settings.ACCOUNTS_ORIGIN)
+        self.target = AUTHORIZE_PATH + "?" + urlencode({
+            "client_id": "finance", "redirect_uri": settings.CLIENTS["finance"]["origin"] + "/api/session/callback",
+            "response_type": "code", "scope": "openid profile email", "nonce": "example",
+            "state": "test-state", "code_challenge_method": "S256",
+            "code_challenge": base64.urlsafe_b64encode(hashlib.sha256(VERIFIER.encode()).digest()).decode().rstrip("="),
+        })
+        self.url = "/login/?" + urlencode({"next": self.target})
+        self.page = self.browser.get(self.url, secure=True)
+        self.data = {"username": self.user.email, "password": "local-test-password",
+                     "csrfmiddlewaretoken": str(self.page.context["csrf_token"]), "next": self.target}
+
+    def sign_in(self):
+        response = self.browser.post(self.url, self.data, secure=True)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], self.target)
+
+    def test_interrupted_redirect_resumes_original_finance_authorization(self):
+        self.sign_in()
+        session = self.browser.session.session_key
+        with patch("django.contrib.auth.views.auth_login") as login:
+            retry = self.browser.post(self.url, self.data, secure=True)
+        login.assert_not_called()
+        self.assertEqual(retry.status_code, 303)
+        self.assertEqual(retry["Location"], self.target)
+        self.assertEqual(self.browser.session.session_key, session)
+        auth = self.browser.get(retry["Location"], secure=True)
+        self.assertEqual(auth.status_code, 302)
+        query = parse_qs(urlsplit(auth["Location"]).query)
+        self.assertEqual(query["state"], ["test-state"])
+        tokens = Client().post(OIDC + "token", {
+            "client_id": "finance", "redirect_uri": settings.CLIENTS["finance"]["origin"] + "/api/session/callback",
+            "grant_type": "authorization_code", "code": query["code"][0], "code_verifier": VERIFIER,
+        }, secure=True, HTTP_AUTHORIZATION=basic("finance"))
+        self.assertEqual(tokens.status_code, 200)
+        self.assertIn("id_token", tokens.json())
+
+    def test_reject_other_origins_forms_and_expired_retries(self):
+        self.sign_in()
+        for changes, headers in [
+            ({"next": "/connections/"}, {}),
+            ({"csrfmiddlewaretoken": "x" * 64}, {}),
+            ({"csrfmiddlewaretoken": ""}, {}),
+            ({}, {"HTTP_ORIGIN": "https://other.example.test"}),
+        ]:
+            response = self.browser.post(self.url, {**self.data, **changes}, secure=True, **headers)
+            self.assertEqual(response.status_code, 403)
+        session = self.browser.session
+        session["login_retry_until"] = 0
+        session.save()
+        self.assertEqual(self.browser.post(self.url, self.data, secure=True).status_code, 403)
+        self.browser.logout()
+        self.assertEqual(self.browser.post(self.url, self.data, secure=True).status_code, 403)
+
+    def test_submit_guard_is_limited_to_login(self):
+        nonce = self.page.wsgi_request.login_nonce
+        self.assertContains(self.page, f'nonce="{nonce}"')
+        self.assertContains(self.page, 'id="sign-in"')
+        self.assertContains(self.page, '/static/login.js')
+        self.assertIn(f"script-src 'nonce-{nonce}'", self.page["Content-Security-Policy"])
+        failed = self.browser.post(self.url, {**self.data, "password": "wrong"}, secure=True)
+        self.assertContains(failed, "The email or password is incorrect.")
+        self.assertNotEqual(failed.wsgi_request.login_nonce, nonce)
+        register = self.browser.get("/register/", secure=True)
+        self.assertNotContains(register, "login.js")
+        self.assertNotIn("script-src", register["Content-Security-Policy"])
